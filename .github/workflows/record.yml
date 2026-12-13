@@ -1,0 +1,30 @@
+name: Record live board
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Record deployed flow
+        env:
+          BOARD_URL: https://screengroove.github.io/mega-incident-board/
+        run: node test/record.mjs
+      - name: Encrypt grading receipt for local review
+        env:
+          EVIDENCE_KEY: ${{ secrets.EVIDENCE_KEY }}
+        run: |
+          openssl enc -aes-256-cbc -salt -pbkdf2 -pass env:EVIDENCE_KEY -in evidence/proof.json -out evidence/proof.enc
+          rm evidence/proof.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recording
+          path: evidence/
+          retention-days: 2
