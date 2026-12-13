@@ -13,8 +13,13 @@ try {
   const start = Date.now();
   await page.goto(url);
   await page.getByTestId('incident-row').first().waitFor();
-  await page.waitForTimeout(2500);
-  const button = page.getByTestId('ack').first();
+  const first = page.getByTestId('incident-row').first();
+  const intended = await first.getAttribute('data-id');
+  const button = page.getByRole('button', {name:'Acknowledge '+intended, exact:true});
+  await button.hover();
+  await page.waitForFunction(expected => document.querySelector('[data-testid="incident-row"]')?.dataset.id !== expected,
+                             intended, {timeout:120000});
+  const incoming = await first.getAttribute('data-id');
   const id = await button.getAttribute('aria-label');
   const ackResponse = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/ack') && response.ok());
   await button.click();
@@ -29,7 +34,7 @@ try {
   await context.close();
   await video.saveAs(resolve('evidence/board.webm'));
   await video.delete();
-  await writeFile('evidence/proof.json',JSON.stringify({id:ack.id,atSeconds,sha,receipt:ack.receipt})+'\n',{mode:0o600});
+  await writeFile('evidence/proof.json',JSON.stringify({id:ack.id,intended,incoming,atSeconds,sha,receipt:ack.receipt})+'\n',{mode:0o600});
 } finally {
   await browser.close();
 }
