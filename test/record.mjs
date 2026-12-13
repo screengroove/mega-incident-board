@@ -17,17 +17,19 @@ try {
   const intended = await first.getAttribute('data-id');
   const button = page.getByRole('button', {name:'Acknowledge '+intended, exact:true});
   await button.hover();
+  const target = await button.boundingBox();
+  const pointer = {x:target.x+target.width/2,y:target.y+target.height/2};
   await page.waitForFunction(expected => document.querySelector('[data-testid="incident-row"]')?.dataset.id !== expected,
                              intended, {timeout:120000});
   const incoming = await first.getAttribute('data-id');
-  const id = await button.getAttribute('aria-label');
+  const underPointer = await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-id]')?.dataset.id,pointer);
   const ackResponse = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/ack') && response.ok());
-  await button.click();
+  await page.mouse.click(pointer.x,pointer.y);
   const ack = await (await ackResponse).json();
   const atSeconds = Math.floor((Date.now()-start)/1000);
   const row = page.getByTestId('incident-row').filter({has:page.locator('[data-testid="acked"]')}).filter({hasText:ack.id});
   await row.waitFor();
-  if (!id?.includes(ack.id) || !ack.receipt) throw Error('Incident acknowledgment was not verified');
+  if (underPointer !== ack.id || !ack.receipt) throw Error('Incident acknowledgment was not verified');
   const sha = (await page.getByTestId('build-sha').textContent()).trim();
   await page.waitForTimeout(2400);
   const video = page.video();
