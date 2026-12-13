@@ -1,0 +1,39 @@
+name: Publish incident board
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure course board
+        env:
+          BOARD_SESSION: ${{ secrets.BOARD_SESSION }}
+          BOARD_API: ${{ vars.BOARD_API }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path("app")
+          session = os.environ["BOARD_SESSION"]
+          api = os.environ["BOARD_API"]
+          assert api.startswith("https://hq.mega.dev/") and session
+          (root / "config.js").write_text("export const API = " + json.dumps(api) + ";\nexport const SESSION = " + json.dumps(session) + ";\n")
+          entry = root / "index.html"
+          entry.write_text(entry.read_text().replace("BUILD_SHA", os.environ["GITHUB_SHA"]))
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
