@@ -36,3 +36,7 @@ what just broke and takes it.
 ## Done
 
 Every issue in `issues/` delivered, deployed to a public https address, and shown working.
+
+## Product decision after review
+
+Keep visible incident rows stationary across polls and leave Ack on each row. Count incoming incidents in a reserved “N new” bar. When the operator activates it, insert the waiting incidents in newest-first order.

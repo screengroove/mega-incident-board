@@ -10,6 +10,19 @@ const acknowledged = new Set();
 const pending = new Set();
 let incidents = [];
 let loading = false;
+let firstLoad = true;
+const arrivals = new Map();
+const bar = find('new-bar');
+function showCount() {
+  bar.hidden = arrivals.size === 0;
+  bar.textContent = arrivals.size + ' new';
+}
+bar.onclick = () => {
+  incidents = [...arrivals.values(), ...incidents].sort((a,b) => Date.parse(b.openedAt)-Date.parse(a.openedAt));
+  arrivals.clear();
+  showCount();
+  render();
+};
 
 function element(tag, text, cls) {
   const node = document.createElement(tag);
@@ -65,8 +78,18 @@ async function refresh() {
   loading = true;
   try {
     const page = await fetchIncidents();
-    incidents = page.incidents.slice().sort((a,b) => Date.parse(b.openedAt)-Date.parse(a.openedAt));
-    render();
+    if (firstLoad || !page.incidents.length || !incidents.length) {
+      incidents = page.incidents.slice().sort((a,b) => Date.parse(b.openedAt)-Date.parse(a.openedAt));
+      arrivals.clear();
+      firstLoad = false;
+      render();
+    } else {
+      const visible = new Set(incidents.map(i => i.id));
+      for (const incident of page.incidents) {
+        if (!visible.has(incident.id)) arrivals.set(incident.id, incident);
+      }
+    }
+    showCount();
     find('loader')?.remove();
     if (errors.textContent.startsWith('Refresh failed')) errors.textContent = '';
   } catch {

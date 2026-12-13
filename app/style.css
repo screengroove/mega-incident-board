@@ -12,3 +12,6 @@ footer { color: #777; font-size: 13px; }
 [role=alert]:empty { display:none; }
 button { padding:.4rem .8rem; cursor:pointer; }
 @media(max-width:700px) { .row { grid-template-columns:auto 1fr; padding:.6rem; } .what { grid-column:1/-1; } }
+
+.arrivals { min-height: 2.75rem; }
+.arrivals button { padding: .45rem .8rem; cursor: pointer; }
